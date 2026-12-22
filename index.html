@@ -116,7 +116,8 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <div class="sep"><h2>التقلب (اختياري)</h2><div class="two">
 <label>IV الضمني (%)<input id="iv" inputmode="decimal" autocomplete="off" value="25"></label>
 <label>HV التاريخي (%)<input id="hv" inputmode="decimal" autocomplete="off" value="22"></label></div>
-<p class="hint" style="margin-top:10px">تجد IV في سلسلة الخيارات لدى الوسيط. خذ HV لفترة قريبة من مدة العقد.</p></div>
+<label style="display:block;margin-top:14px">52W IV Percentile (%)<input id="ivp" inputmode="decimal" autocomplete="off" value="55"></label>
+<p class="hint" style="margin-top:10px">تجد IV في سلسلة الخيارات لدى الوسيط. خذ HV لفترة قريبة من مدة العقد. IV Percentile يظهر في منصتك باسم 52W IV Perc، وهو غير IV Rank.</p></div>
 <div class="acts"><button type="button" data-clear="p-spread">مسح</button><button type="button" data-demo="p-spread">مثال</button></div>
 <p class="hint">الأرقام المعبأة في البداية مثال فقط.</p>
 </div><div class="out">
@@ -130,18 +131,27 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <div class="head"><p class="big"><bdi id="rt"></bdi></p><p class="verdict" id="rtV"></p></div>
 <div class="meter" id="m2" aria-hidden="true"><div class="zones"><i></i><i></i><i></i></div><div class="pin"></div></div><div class="ticks" id="t2" aria-hidden="true"></div>
 <p class="hint" id="read2"></p></div>
+<p class="msg" id="msg5" role="status" style="margin:16px 0 0" hidden></p>
+<div class="sep"><p>موقع IV الحالي خلال السنة: IV Percentile</p>
+<div class="head"><p class="big"><bdi id="pc"></bdi></p><p class="verdict" id="pcV"></p></div>
+<div class="meter" id="m3" aria-hidden="true"><div class="zones"><i></i><i></i><i></i></div><div class="pin"></div></div><div class="ticks" id="t3" aria-hidden="true"></div>
+<p class="hint" id="read5"></p></div>
 </div></div>
 <details><summary>تعديل حدود الحكم</summary><div>
 <div class="lims"><label>سبريد ممتاز حتى (%)<input id="s1" inputmode="decimal" autocomplete="off" value="5"></label>
 <label>سبريد مكلف فوق (%)<input id="s2" inputmode="decimal" autocomplete="off" value="10"></label>
 <label>IV ÷ HV رخيص تحت<input id="r1" inputmode="decimal" autocomplete="off" value="0.9"></label>
 <label>IV ÷ HV غالي فوق<input id="r2" inputmode="decimal" autocomplete="off" value="1.2"></label>
+<label>IV Percentile منخفض تحت (%)<input id="p1" inputmode="decimal" autocomplete="off" value="30"></label>
+<label>IV Percentile مرتفع فوق (%)<input id="p2" inputmode="decimal" autocomplete="off" value="70"></label>
 <div class="acts"><button type="button" id="resetLim">استعادة الحدود</button></div></div>
 <p class="msg" id="msg3" role="status" style="margin:14px 0 0;background:var(--bg)" hidden></p>
 </div></details>
 <details class="notes"><summary>كيف تُحسب؟</summary><div>
 <p>نسبة السبريد: (Ask − Bid) ÷ السعر الأوسط. التكلفة: السبريد × 100 سهم × عدد العقود، بافتراض الشراء على Ask والبيع على Bid دون العمولات.</p>
 <p>السبريد يقيس السيولة وتكلفة التنفيذ. غلاء العقد نفسه يُقاس بمقارنة التقلب الضمني بالتاريخي.</p>
+<p>IV Percentile: نسبة أيام السنة الماضية التي كان فيها IV أقل من اليوم. الرقم 86 يعني أن IV الآن أعلى من 86% من تلك الأيام.</p>
+<p>إذا كان HV أعلى من IV بمرة ونصف أو أكثر، لا تعتمد الحاسبة حكم "رخيص" حتى تتأكد من HV، لأن حركة حادة واحدة قد ترفعه كثيرًا.</p>
 <p>قد يرتفع IV لسبب واضح مثل قرب إعلان الأرباح.</p></div></details>
 </section>
 <section id="p-fair" role="tabpanel" aria-labelledby="tab-fair" hidden>
@@ -209,17 +219,20 @@ function value(){
  set('read1',I===0?'كل ما تدفعه قيمة زمنية، وتصبح صفرًا عند الانتهاء إذا بقي العقد خارج المال.':X===0?'لا توجد قيمة زمنية في هذا السعر.':`من كل 100 دولار تدفعها، حوالي ${f(100-ip,0)} دولار قيمة زمنية تتلاشى حتى الانتهاء.`);
  if(D>0)set('decay',usd(X*100/D));
 }
-function meter(m,t,v,a,b,fmt){
- const max=b*1.6,z=$(m).querySelectorAll('.zones i'),p=$(m).querySelector('.pin');
+function meter(m,t,v,a,b,fmt,max=b*1.6){
+ const z=$(m).querySelectorAll('.zones i'),p=$(m).querySelector('.pin');
  z[0].style.width=a/max*100+'%';z[1].style.width=(b-a)/max*100+'%';
  p.hidden=v===null;if(v!==null)p.style.insetInlineStart=Math.min(99,Math.max(1,v/max*100))+'%';
  $(t).replaceChildren(...[a,b].map(x=>{const e=document.createElement('bdi');e.textContent=fmt(x);e.style.right=x/max*100+'%';return e}));
 }
 const verdict=(id,i,w)=>{$(id).className='verdict '+['good','mid','bad'][i];set(id,w[i])};
+const wild=(iv,hv)=>hv>=iv*1.5;
 function spread(){
  let a=num('s1',pos),b=num('s2',pos),c=num('r1',pos),d=num('r2',pos),e='';
  if(a===null||b===null||a>=b){a=5;b=10;e='الحد الأول يجب أن يكون أصغر من الثاني. تُستخدم الحدود الأصلية مؤقتًا.'}
  if(c===null||d===null||c>=d){c=.9;d=1.2;e='الحد الأول يجب أن يكون أصغر من الثاني. تُستخدم الحدود الأصلية مؤقتًا.'}
+ let u=num('p1',pos),w=num('p2',v=>v>0&&v<100);
+ if(u===null||w===null||u>=w){u=30;w=70;e='الحد الأول يجب أن يكون أصغر من الثاني. تُستخدم الحدود الأصلية مؤقتًا.'}
  msg('msg3',e);
  const B=num('bid',nn),A=num('ask',pos),Q=num('qty',int);
  dash('spP','sp','midp','cost','rt');set('spV','');set('rtV','');msg('msg2','');let p=null,q=null;
@@ -231,8 +244,16 @@ function spread(){
   verdict('spV',p<=a?0:p<=b?1:2,['سبريد ممتاز','سبريد متوسط','سبريد مكلف'])}
  const iv=num('iv',pos),hv=num('hv',pos);
  if(iv!==null&&hv!==null){q=r(iv/hv);set('rt',f(q));verdict('rtV',q<c?0:q<=d?1:2,['رخيص نسبيًا','سعره معقول','غالي نسبيًا']);
-  const g=(q-1)*100;set('read2',Math.abs(g)<.5?'السوق يسعّر تقلبًا قريبًا من تقلب السهم التاريخي.':`السوق يسعّر تقلبًا ${g>0?'أعلى':'أقل'} من التاريخي بنحو ${f(Math.abs(g),0)}%.`)}
+  const g=(q-1)*100;set('read2',Math.abs(g)<.5?'السوق يسعّر تقلبًا قريبًا من تقلب السهم التاريخي.':`السوق يسعّر تقلبًا ${g>0?'أعلى':'أقل'} من التاريخي بنحو ${f(Math.abs(g),0)}%.`);
+  if(q<c&&wild(iv,hv)){$('rtV').className='verdict mid';set('rtV','يبدو رخيصًا، تحقق من HV')}}
  else set('read2','أدخل IV وHV لمعرفة هل العقد نفسه غالي.');
+ const pc=num('ivp',v=>v>=0&&v<=100);dash('pc');set('pcV','');
+ if(pc!==null){set('pc',f(pc,0)+'%');verdict('pcV',pc<u?0:pc<=w?1:2,['IV منخفض لهذا السهم','IV متوسط لهذا السهم','IV مرتفع لهذا السهم']);set('read5',`التقلب الضمني الآن أعلى من ${f(pc,0)}% من أيام السنة الماضية.`)}
+ else set('read5','أدخل رقمًا من 0 إلى 100 لمعرفة هل IV مرتفع مقارنة بتاريخ السهم نفسه.');
+ msg('msg5',q===null?'':wild(iv,hv)?'HV أعلى من IV بكثير. غالبًا رفعته حركة حادة حديثة، فجرّب HV لفترة أطول'+(pc!==null&&pc>w?'. وIV Percentile المرتفع يعارض أن العقد رخيص.':pc===null?'، وأدخل IV Percentile للتأكد.':'.'):
+  q>=2?'IV ضعف HV أو أكثر. غالبًا يتوقع السوق حدثًا قريبًا، مثل إعلان الأرباح.':
+  pc!==null&&(q<c&&pc>w||q>d&&pc<u)?'المؤشران متعارضان: IV مقابل HV يقول شيئًا، وIV Percentile يقول عكسه. لا تعتمد على أحدهما وحده.':'');
+ meter('m3','t3',pc,u,w,x=>x+'%',100);
  meter('m1','t1',p,a,b,x=>x+'%');meter('m2','t2',q,c,d,x=>''+x);
 }
 // Black-Scholes-Merton: S السهم، K التنفيذ، t بالسنوات، v التقلب، r الفائدة، q التوزيعات
@@ -266,6 +287,7 @@ function fair(){
  if(X<.01){verdict('fairV',2,['','','أغلى من العادلة']);return set('read3','القيمة النظرية قريبة من الصفر، فالنسبة هنا بلا معنى.')}
  const e=r(d/X*100);set('gapP',(e>0?'+':'')+pct(e));
  verdict('fairV',e<-G?0:e<=G?1:2,['أرخص من العادلة','قريب من العادلة','أغلى من العادلة']);
+ if(e<-G&&iv!==null&&wild(iv*100,V)){$('fairV').className='verdict mid';set('fairV','تبدو أرخص، تحقق من HV');msg('msg4','HV الذي أدخلته أعلى بكثير من IV المحسوب، وهذا يرفع القيمة العادلة. جرّب HV لفترة أطول قبل الاعتماد على النتيجة.')}
  set('read3',Math.abs(d)<.005?'سعر السوق يساوي القيمة النظرية تقريبًا.':`سعر السوق ${d>0?'أعلى':'أقل'} من القيمة النظرية بنحو ${f(Math.abs(d))} دولار للسهم.`);
 }
 const mirror=()=>MI.forEach(e=>{const o=$(e.dataset.for);if(e.type==='radio')e.checked=o.checked;else{if(e!==document.activeElement)e.value=o.value;e.setAttribute('aria-invalid',o.getAttribute('aria-invalid'))}});
@@ -277,7 +299,7 @@ F.forEach(e=>e.addEventListener('input',change));
 const fill=(root,fn)=>{root.querySelectorAll('.in input:not([type=radio])').forEach(e=>{const i=e.dataset.for||e.id;$(i).value=fn(i)});change()};
 document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>({qty:'1',rate:$('rate').value,divd:$('divd').value})[i]??'');$({'p-value':'stock','p-spread':'bid','p-fair':'m-stock'}[b.dataset.clear]).focus()});
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{if(b.dataset.demo!=='p-spread')$('call').checked=true;fill($(b.dataset.demo),i=>demo[i])});
-$('resetLim').onclick=()=>{['s1','s2','r1','r2'].forEach(i=>$(i).value=demo[i]);change()};
+$('resetLim').onclick=()=>{['s1','s2','r1','r2','p1','p2'].forEach(i=>$(i).value=demo[i]);change()};
 const names=['value','spread','fair'];
 const show=()=>{const n=names.find(x=>'#'+x===location.hash)||'value';names.forEach(x=>{const on=x===n;$('p-'+x).hidden=!on;$('tab-'+x).setAttribute('aria-selected',on);$('tab-'+x).tabIndex=on?0:-1})};
 names.forEach((x,i)=>{$('tab-'+x).onclick=()=>{location.hash=x;show()};$('tab-'+x).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const t=$('tab-'+names[(i+(e.key==='ArrowLeft'?1:-1)+names.length)%names.length]);t.click();t.focus()}}});
