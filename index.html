@@ -161,10 +161,7 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <label><input type="radio" name="kind2" id="m-put" data-for="put">Put</label></div></fieldset>
 <div class="two"><label>سعر السهم ($)<input id="m-stock" data-for="stock" inputmode="decimal" autocomplete="off"></label><label>التنفيذ Strike ($)<input id="m-strike" data-for="strike" inputmode="decimal" autocomplete="off"></label><label>سعر العقد ($)<input id="m-prem" data-for="prem" inputmode="decimal" autocomplete="off"></label><label>الأيام المتبقية<input id="m-days" data-for="days" inputmode="numeric" autocomplete="off"></label></div>
 <p class="hint">بيانات العقد مشتركة مع تاب القيمة، وHV مشترك مع تاب السبريد.</p>
-<div class="sep"><label>التقلب المتوقع HV (%)<input id="m-hv" data-for="hv" inputmode="decimal" autocomplete="off"></label>
-<div class="two" style="margin-top:14px"><label>الفائدة السنوية (%)<input id="rate" inputmode="decimal" autocomplete="off" value="4"></label>
-<label>توزيعات السهم (%)<input id="divd" inputmode="decimal" autocomplete="off" value="0"></label></div>
-<p class="hint" style="margin-top:10px">الفائدة 4% افتراض، فعدّلها حسب عائد أذون الخزانة الحالي. التوزيعات نسبة سنوية من سعر السهم.</p></div>
+<div class="sep"><label>التقلب المتوقع HV (%)<input id="m-hv" data-for="hv" inputmode="decimal" autocomplete="off"></label></div>
 <div class="acts"><button type="button" data-clear="p-fair">مسح</button><button type="button" data-demo="p-fair">مثال</button></div>
 </div><div class="out">
 <p class="msg" id="msg4" role="status" hidden></p>
@@ -182,6 +179,7 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <details><summary>تعديل هامش الحكم</summary><div><div class="lims"><label>السعر معقول ضمن فرق (%)<input id="g1" inputmode="decimal" autocomplete="off" value="10"></label></div></div></details>
 <details class="notes"><summary>كيف تُحسب؟</summary><div>
 <p>القيمة العادلة من نموذج Black-Scholes، باستخدام التقلب المتوقع الذي تدخله. النتيجة حساسة لهذا الرقم، فجرّب أكثر من قيمة.</p>
+<p>يستخدم النموذج فائدة سنوية ثابتة 4% ويفترض أن السهم لا يوزع أرباحًا. إذا كان السهم يوزع أرباحًا عالية، فالقيمة الفعلية للـ Call أقل قليلًا وللـ Put أعلى قليلًا.</p>
 <p>IV المحسوب هو التقلب الذي يجعل سعر النموذج مساويًا لسعر السوق. وDelta وTheta محسوبتان عنده.</p>
 <p>قد يختلف الحكم هنا عن حكم IV ÷ HV. هنا نقارن السعر بالدولار، والعقد العميق داخل المال أغلب سعره قيمة جوهرية لا تتأثر بالتقلب.</p>
 <p>النموذج يفترض التنفيذ عند الانتهاء فقط. عقود الأسهم الأمريكية تسمح بالتنفيذ المبكر، فقد تكون قيمتها أعلى قليلًا، خصوصًا Put داخل المال والأسهم ذات التوزيعات.</p></div></details>
@@ -257,6 +255,7 @@ function spread(){
  meter('m1','t1',p,a,b,x=>x+'%');meter('m2','t2',q,c,d,x=>''+x);
 }
 // Black-Scholes-Merton: S السهم، K التنفيذ، t بالسنوات، v التقلب، r الفائدة، q التوزيعات
+const RATE=.04; // فائدة سنوية ثابتة، والتوزيعات صفر
 const cdf=x=>{const z=Math.abs(x)/Math.SQRT2,k=1/(1+.3275911*z),y=1-((((1.061405429*k-1.453152027)*k+1.421413741)*k-.284496736)*k+.254829592)*k*Math.exp(-(z**2));return x<0?(1-y)/2:(1+y)/2};
 function bs(call,S,K,t,v,r,q){
  const w=v*Math.sqrt(t),d1=(Math.log(S/K)+(r-q+v*v/2)*t)/w,d2=d1-w,c=call?1:-1,A=S*Math.exp(-q*t),B=K*Math.exp(-r*t);
@@ -269,11 +268,10 @@ function implied(P,...a){
  for(let i=0;i<60;i++){const m=(lo+hi)/2;g(m)<P?lo=m:hi=m}return(lo+hi)/2;
 }
 function fair(){
- const call=$('call').checked,S=num('stock',pos),K=num('strike',pos),P=num('prem',pos),D=num('days',nn),V=num('hv',pos),rt=num('rate',nn),dv=num('divd',nn),G=num('g1',pos)??10;
+ const call=$('call').checked,S=num('stock',pos),K=num('strike',pos),P=num('prem',pos),D=num('days',nn),V=num('hv',pos),G=num('g1',pos)??10;
  dash('fair','cFt','cMt','gap','gapP','ivc','delta','theta');['fairV','read3','read4'].forEach(i=>set(i,''));$('cF').style.width=$('cM').style.width=0;msg('msg4','');
  if([S,K,D,V].includes(null)||D===0)return msg('msg4','أدخل سعر السهم والتنفيذ وHV، وأيامًا متبقية أكبر من صفر.');
- if(rt===null||dv===null)return msg('msg4','أدخل الفائدة والتوزيعات، واكتب 0 إذا لم توجد.');
- const t=D/365,r0=rt/100,q=dv/100,m=bs(call,S,K,t,V/100,r0,q),I=Math.max(0,call?S-K:K-S),X=Math.max(m.price,I);
+ const t=D/365,r0=RATE,q=0,m=bs(call,S,K,t,V/100,r0,q),I=Math.max(0,call?S-K:K-S),X=Math.max(m.price,I);
  if(m.price<I-.005)msg('msg4','قيمة النموذج أقل من القيمة الجوهرية، فاستُخدمت الجوهرية لأن العقد الأمريكي يمكن تنفيذه مبكرًا.');
  set('fair',usd(X));set('cFt',usd(X));const top=Math.max(X,P??0)||1;$('cF').style.width=X/top*100+'%';
  const iv=P===null?null:implied(P,call,S,K,t,r0,q),z=iv===null?m:bs(call,S,K,t,iv,r0,q);
@@ -297,7 +295,7 @@ const run=()=>{value();spread();fair();mirror()},change=()=>{run();save()};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){T.forEach(e=>{if(typeof s.v?.[e.id]==='string')e.value=s.v[e.id]});$(s.put?'put':'call').checked=true}}catch{}
 F.forEach(e=>e.addEventListener('input',change));
 const fill=(root,fn)=>{root.querySelectorAll('.in input:not([type=radio])').forEach(e=>{const i=e.dataset.for||e.id;$(i).value=fn(i)});change()};
-document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>({qty:'1',rate:$('rate').value,divd:$('divd').value})[i]??'');$({'p-value':'stock','p-spread':'bid','p-fair':'m-stock'}[b.dataset.clear]).focus()});
+document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>i==='qty'?'1':'');$({'p-value':'stock','p-spread':'bid','p-fair':'m-stock'}[b.dataset.clear]).focus()});
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{if(b.dataset.demo!=='p-spread')$('call').checked=true;fill($(b.dataset.demo),i=>demo[i])});
 $('resetLim').onclick=()=>{['s1','s2','r1','r2','p1','p2'].forEach(i=>$(i).value=demo[i]);change()};
 const names=['value','spread','fair'];
