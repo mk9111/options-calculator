@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>حاسبة عقود الأوبشن</title>
-<meta name="description" content="حاسبة عقود الأوبشن: القيمة الجوهرية والزمنية، ونسبة السبريد، ومقارنة IV مع HV.">
+<meta name="description" content="حاسبة عقود الأوبشن: القيمة الجوهرية والزمنية، ونسبة السبريد، ومقارنة IV مع HV، والقيمة العادلة بنموذج Black-Scholes.">
 <meta name="theme-color" content="#0a2540">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -62,6 +62,8 @@ dt{font-size:15px;color:var(--soft)}dd{margin:0;font-size:24px;font-weight:500}d
 .ticks bdi{position:absolute;transform:translateX(50%)}
 .sep{border-top:1px solid #2b4f74;margin-top:24px;padding-top:22px}
 .in .sep{margin-top:6px;padding-top:16px;border-color:var(--line)}
+.cmp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin-top:20px}
+.cmp i{display:block;height:34px;border-radius:7px;transition:width .25s}#cF{background:var(--sky)}#cM{background:var(--pink)}
 details{margin-top:18px;background:var(--field);border-radius:14px;padding:4px 22px}
 summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:500}
 summary::before{content:"+";font-size:22px;width:24px;color:var(--sky)}details[open] summary::before{content:"−"}
@@ -69,13 +71,14 @@ details>div{padding-bottom:20px}
 .lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
 .notes p{max-width:68ch;margin-bottom:8px}
 footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
-@media(max-width:680px){.calc{grid-template-columns:minmax(0,1fr)}[role=tablist]{width:100%}[role=tab]{flex:1;padding-inline:8px}.in{padding:18px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.calc{grid-template-columns:minmax(0,1fr)}[role=tablist]{width:100%}[role=tab]{flex:1 1 auto;padding-inline:4px;font-size:15px}.in{padding:18px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><h1>حاسبة عقود الأوبشن</h1>
 <div role="tablist" aria-label="صفحات الحاسبة">
 <button role="tab" id="tab-value" aria-controls="p-value" aria-selected="true">القيمة</button>
 <button role="tab" id="tab-spread" aria-controls="p-spread" aria-selected="false" tabindex="-1">السبريد والغلاء</button>
+<button role="tab" id="tab-fair" aria-controls="p-fair" aria-selected="false" tabindex="-1">القيمة العادلة</button>
 </div></header>
 <main>
 <section id="p-value" role="tabpanel" aria-labelledby="tab-value">
@@ -111,7 +114,7 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <label>Ask ($)<input id="ask" inputmode="decimal" autocomplete="off" value="8.30"></label></div>
 <label>عدد العقود<input id="qty" inputmode="numeric" autocomplete="off" value="1"></label>
 <div class="sep"><h2>التقلب (اختياري)</h2><div class="two">
-<label>IV الضمني (%)<input id="iv" inputmode="decimal" autocomplete="off" value="28"></label>
+<label>IV الضمني (%)<input id="iv" inputmode="decimal" autocomplete="off" value="25"></label>
 <label>HV التاريخي (%)<input id="hv" inputmode="decimal" autocomplete="off" value="22"></label></div>
 <p class="hint" style="margin-top:10px">تجد IV في سلسلة الخيارات لدى الوسيط. خذ HV لفترة قريبة من مدة العقد.</p></div>
 <div class="acts"><button type="button" data-clear="p-spread">مسح</button><button type="button" data-demo="p-spread">مثال</button></div>
@@ -141,11 +144,43 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <p>السبريد يقيس السيولة وتكلفة التنفيذ. غلاء العقد نفسه يُقاس بمقارنة التقلب الضمني بالتاريخي.</p>
 <p>قد يرتفع IV لسبب واضح مثل قرب إعلان الأرباح.</p></div></details>
 </section>
+<section id="p-fair" role="tabpanel" aria-labelledby="tab-fair" hidden>
+<div class="calc"><div class="in">
+<fieldset><legend>نوع العقد</legend><div class="kind">
+<label><input type="radio" name="kind2" id="m-call" data-for="call">Call</label>
+<label><input type="radio" name="kind2" id="m-put" data-for="put">Put</label></div></fieldset>
+<div class="two"><label>سعر السهم ($)<input id="m-stock" data-for="stock" inputmode="decimal" autocomplete="off"></label><label>التنفيذ Strike ($)<input id="m-strike" data-for="strike" inputmode="decimal" autocomplete="off"></label><label>سعر العقد ($)<input id="m-prem" data-for="prem" inputmode="decimal" autocomplete="off"></label><label>الأيام المتبقية<input id="m-days" data-for="days" inputmode="numeric" autocomplete="off"></label></div>
+<p class="hint">بيانات العقد مشتركة مع تاب القيمة، وHV مشترك مع تاب السبريد.</p>
+<div class="sep"><label>التقلب المتوقع HV (%)<input id="m-hv" data-for="hv" inputmode="decimal" autocomplete="off"></label>
+<div class="two" style="margin-top:14px"><label>الفائدة السنوية (%)<input id="rate" inputmode="decimal" autocomplete="off" value="4"></label>
+<label>توزيعات السهم (%)<input id="divd" inputmode="decimal" autocomplete="off" value="0"></label></div>
+<p class="hint" style="margin-top:10px">الفائدة 4% افتراض، فعدّلها حسب عائد أذون الخزانة الحالي. التوزيعات نسبة سنوية من سعر السهم.</p></div>
+<div class="acts"><button type="button" data-clear="p-fair">مسح</button><button type="button" data-demo="p-fair">مثال</button></div>
+</div><div class="out">
+<p class="msg" id="msg4" role="status" hidden></p>
+<p>القيمة العادلة النظرية</p>
+<div class="head"><p class="big sky"><bdi id="fair"></bdi></p><p class="verdict" id="fairV"></p></div>
+<div class="cmp"><span>العادلة</span><div><i id="cF"></i></div><bdi id="cFt"></bdi><span>السوق</span><div><i id="cM"></i></div><bdi id="cMt"></bdi></div>
+<p id="read3" style="margin-top:18px"></p>
+<dl><div><dt>الفرق للعقد الواحد</dt><dd><bdi id="gap"></bdi></dd></div>
+<div><dt>الفرق بالنسبة</dt><dd><bdi id="gapP"></bdi></dd></div>
+<div><dt>IV المحسوب من سعر السوق</dt><dd><bdi id="ivc"></bdi></dd></div></dl>
+<dl><div><dt>Delta</dt><dd><bdi id="delta"></bdi></dd></div>
+<div><dt>Theta يوميًا للعقد</dt><dd><bdi id="theta"></bdi></dd></div></dl>
+<p class="hint" id="read4" style="margin-top:12px"></p>
+</div></div>
+<details><summary>تعديل هامش الحكم</summary><div><div class="lims"><label>السعر معقول ضمن فرق (%)<input id="g1" inputmode="decimal" autocomplete="off" value="10"></label></div></div></details>
+<details class="notes"><summary>كيف تُحسب؟</summary><div>
+<p>القيمة العادلة من نموذج Black-Scholes، باستخدام التقلب المتوقع الذي تدخله. النتيجة حساسة لهذا الرقم، فجرّب أكثر من قيمة.</p>
+<p>IV المحسوب هو التقلب الذي يجعل سعر النموذج مساويًا لسعر السوق. وDelta وTheta محسوبتان عنده.</p>
+<p>قد يختلف الحكم هنا عن حكم IV ÷ HV. هنا نقارن السعر بالدولار، والعقد العميق داخل المال أغلب سعره قيمة جوهرية لا تتأثر بالتقلب.</p>
+<p>النموذج يفترض التنفيذ عند الانتهاء فقط. عقود الأسهم الأمريكية تسمح بالتنفيذ المبكر، فقد تكون قيمتها أعلى قليلًا، خصوصًا Put داخل المال والأسهم ذات التوزيعات.</p></div></details>
+</section>
 <footer>الحسابات لعقد قياسي يمثل 100 سهم. حدود الحكم قواعد تقريبية وليست توصية بالشراء أو البيع.</footer>
 </main>
 <script>{
 const $=i=>document.getElementById(i),KEY='opt-calc-v1';
-const F=[...document.querySelectorAll('main input')],T=F.filter(e=>e.type!=='radio');
+const MI=[...document.querySelectorAll('[data-for]')],F=[...document.querySelectorAll('main input:not([data-for])')],T=F.filter(e=>e.type!=='radio');
 const demo=Object.fromEntries(T.map(e=>[e.id,e.value]));
 // يقبل الأرقام العربية والفاصلة العشرية العربية
 const parse=s=>{s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[٬\s$%]/g,'');
@@ -200,17 +235,52 @@ function spread(){
  else set('read2','أدخل IV وHV لمعرفة هل العقد نفسه غالي.');
  meter('m1','t1',p,a,b,x=>x+'%');meter('m2','t2',q,c,d,x=>''+x);
 }
+// Black-Scholes-Merton: S السهم، K التنفيذ، t بالسنوات، v التقلب، r الفائدة، q التوزيعات
+const cdf=x=>{const z=Math.abs(x)/Math.SQRT2,k=1/(1+.3275911*z),y=1-((((1.061405429*k-1.453152027)*k+1.421413741)*k-.284496736)*k+.254829592)*k*Math.exp(-(z**2));return x<0?(1-y)/2:(1+y)/2};
+function bs(call,S,K,t,v,r,q){
+ const w=v*Math.sqrt(t),d1=(Math.log(S/K)+(r-q+v*v/2)*t)/w,d2=d1-w,c=call?1:-1,A=S*Math.exp(-q*t),B=K*Math.exp(-r*t);
+ return{price:c*(A*cdf(c*d1)-B*cdf(c*d2)),delta:c*Math.exp(-q*t)*cdf(c*d1),
+  theta:(-A*Math.exp(-(d1**2)/2)/Math.sqrt(2*Math.PI)*v/(2*Math.sqrt(t))-c*r*B*cdf(c*d2)+c*q*A*cdf(c*d1))/365};
+}
+function implied(P,...a){
+ const g=v=>bs(a[0],a[1],a[2],a[3],v,a[4],a[5]).price;let lo=.005,hi=5;
+ if(P<=g(lo)+1e-6||P>=g(hi))return null;
+ for(let i=0;i<60;i++){const m=(lo+hi)/2;g(m)<P?lo=m:hi=m}return(lo+hi)/2;
+}
+function fair(){
+ const call=$('call').checked,S=num('stock',pos),K=num('strike',pos),P=num('prem',pos),D=num('days',nn),V=num('hv',pos),rt=num('rate',nn),dv=num('divd',nn),G=num('g1',pos)??10;
+ dash('fair','cFt','cMt','gap','gapP','ivc','delta','theta');['fairV','read3','read4'].forEach(i=>set(i,''));$('cF').style.width=$('cM').style.width=0;msg('msg4','');
+ if([S,K,D,V].includes(null)||D===0)return msg('msg4','أدخل سعر السهم والتنفيذ وHV، وأيامًا متبقية أكبر من صفر.');
+ if(rt===null||dv===null)return msg('msg4','أدخل الفائدة والتوزيعات، واكتب 0 إذا لم توجد.');
+ const t=D/365,r0=rt/100,q=dv/100,m=bs(call,S,K,t,V/100,r0,q),I=Math.max(0,call?S-K:K-S),X=Math.max(m.price,I);
+ if(m.price<I-.005)msg('msg4','قيمة النموذج أقل من القيمة الجوهرية، فاستُخدمت الجوهرية لأن العقد الأمريكي يمكن تنفيذه مبكرًا.');
+ set('fair',usd(X));set('cFt',usd(X));const top=Math.max(X,P??0)||1;$('cF').style.width=X/top*100+'%';
+ const iv=P===null?null:implied(P,call,S,K,t,r0,q),z=iv===null?m:bs(call,S,K,t,iv,r0,q);
+ set('delta',f(z.delta));set('theta',usd(z.theta*100));
+ const move=z.delta*100;set('read4',`إذا ارتفع السهم دولارًا واحدًا، ${move<0?'ينخفض':'يرتفع'} العقد بنحو ${f(Math.abs(move),0)} دولار تقريبًا مع ثبات بقية العوامل.`);
+ if(P===null)return msg('msg4','أدخل سعر العقد في السوق لمقارنته بالقيمة العادلة.');
+ set('cMt',usd(P));$('cM').style.width=P/top*100+'%';
+ if(P<I-1e-9){dash('delta','theta');set('read4','');return msg('msg4','سعر العقد أقل من قيمته الجوهرية. غالبًا السعر قديم، فتأكد من Bid وAsk الحاليين قبل المقارنة.')}
+ const d=P-X;set('gap',(d>0?'+':'')+usd(d*100));
+ if(iv!==null)set('ivc',pct(iv*100));
+ if(X<.01){verdict('fairV',2,['','','أغلى من العادلة']);return set('read3','القيمة النظرية قريبة من الصفر، فالنسبة هنا بلا معنى.')}
+ const e=r(d/X*100);set('gapP',(e>0?'+':'')+pct(e));
+ verdict('fairV',e<-G?0:e<=G?1:2,['أرخص من العادلة','قريب من العادلة','أغلى من العادلة']);
+ set('read3',Math.abs(d)<.005?'سعر السوق يساوي القيمة النظرية تقريبًا.':`سعر السوق ${d>0?'أعلى':'أقل'} من القيمة النظرية بنحو ${f(Math.abs(d))} دولار للسهم.`);
+}
+const mirror=()=>MI.forEach(e=>{const o=$(e.dataset.for);if(e.type==='radio')e.checked=o.checked;else{if(e!==document.activeElement)e.value=o.value;e.setAttribute('aria-invalid',o.getAttribute('aria-invalid'))}});
+MI.forEach(e=>e.addEventListener('input',()=>{const o=$(e.dataset.for);if(e.type==='radio')o.checked=true;else o.value=e.value;change()}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({put:$('put').checked,v:Object.fromEntries(T.map(e=>[e.id,e.value]))}))}catch{}};
-const run=()=>{value();spread()},change=()=>{run();save()};
+const run=()=>{value();spread();fair();mirror()},change=()=>{run();save()};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){T.forEach(e=>{if(typeof s.v?.[e.id]==='string')e.value=s.v[e.id]});$(s.put?'put':'call').checked=true}}catch{}
 F.forEach(e=>e.addEventListener('input',change));
-const fill=(root,fn)=>{root.querySelectorAll('.in input:not([type=radio])').forEach(e=>e.value=fn(e.id));change()};
-document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>i==='qty'?'1':'');$(b.dataset.clear==='p-value'?'stock':'bid').focus()});
-document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{if(b.dataset.demo==='p-value')$('call').checked=true;fill($(b.dataset.demo),i=>demo[i])});
+const fill=(root,fn)=>{root.querySelectorAll('.in input:not([type=radio])').forEach(e=>{const i=e.dataset.for||e.id;$(i).value=fn(i)});change()};
+document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>({qty:'1',rate:$('rate').value,divd:$('divd').value})[i]??'');$({'p-value':'stock','p-spread':'bid','p-fair':'m-stock'}[b.dataset.clear]).focus()});
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{if(b.dataset.demo!=='p-spread')$('call').checked=true;fill($(b.dataset.demo),i=>demo[i])});
 $('resetLim').onclick=()=>{['s1','s2','r1','r2'].forEach(i=>$(i).value=demo[i]);change()};
-const names=['value','spread'];
-const show=()=>{const n=location.hash==='#spread'?'spread':'value';names.forEach(x=>{const on=x===n;$('p-'+x).hidden=!on;$('tab-'+x).setAttribute('aria-selected',on);$('tab-'+x).tabIndex=on?0:-1})};
-names.forEach((x,i)=>{$('tab-'+x).onclick=()=>{location.hash=x;show()};$('tab-'+x).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const t=$('tab-'+names[1-i]);t.click();t.focus()}}});
+const names=['value','spread','fair'];
+const show=()=>{const n=names.find(x=>'#'+x===location.hash)||'value';names.forEach(x=>{const on=x===n;$('p-'+x).hidden=!on;$('tab-'+x).setAttribute('aria-selected',on);$('tab-'+x).tabIndex=on?0:-1})};
+names.forEach((x,i)=>{$('tab-'+x).onclick=()=>{location.hash=x;show()};$('tab-'+x).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const t=$('tab-'+names[(i+(e.key==='ArrowLeft'?1:-1)+names.length)%names.length]);t.click();t.focus()}}});
 addEventListener('hashchange',show);show();run();
 }</script>
 </body></html>
