@@ -64,6 +64,20 @@ dt{font-size:15px;color:var(--soft)}dd{margin:0;font-size:24px;font-weight:500}d
 .in .sep{margin-top:6px;padding-top:16px;border-color:var(--line)}
 .cmp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin-top:20px}
 .cmp i{display:block;height:34px;border-radius:7px;transition:width .25s}#cF{background:var(--sky)}#cM{background:var(--pink)}
+.drop{display:grid;gap:8px;justify-items:center;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:18px 12px}
+.drop.over{border-color:var(--sky)}.drop button{border:0;background:var(--sky);color:#0a2540;font-weight:600;border-radius:9px;padding:6px 24px}
+input[type=date]{direction:ltr;-webkit-appearance:none;appearance:none}
+progress{width:100%;height:8px;accent-color:var(--sky)}
+.pick{border-top:1px solid #2b4f74;padding-block:22px}.pick:first-child{border:0;padding-top:0}
+.pick h3{font-size:24px;font-weight:500;margin:0}.pick:first-child h3{font-size:32px;color:var(--sky)}
+.pick dl{margin-top:14px;border:0;padding:0}.pick dd{font-size:20px}
+.why{margin:14px 0;padding:12px 16px;border-radius:10px;background:var(--field)}.why b{font-weight:600}.why p+p{margin-top:6px}
+.lights{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin:12px 0;padding:0;list-style:none}
+.lights li::before{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:7px;background:currentColor}.lights span{color:var(--ink)}
+.pick>button{border:1px solid var(--line);background:none;border-radius:9px;padding:4px 16px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px}th{font-weight:400;color:var(--soft);font-size:15px;text-align:right;padding:6px}
+td{padding:3px}td input{width:100%;height:44px;padding:0 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px;direction:ltr;text-align:right}td input.flag{border:2px solid var(--mid)}
+.steps{margin:0;padding-inline-start:22px}.steps li{margin-bottom:8px}
 details{margin-top:18px;background:var(--field);border-radius:14px;padding:4px 22px}
 summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:500}
 summary::before{content:"+";font-size:22px;width:24px;color:var(--sky)}details[open] summary::before{content:"−"}
@@ -71,7 +85,7 @@ details>div{padding-bottom:20px}
 .lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
 .notes p{max-width:68ch;margin-bottom:8px}
 footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
-@media(max-width:680px){.calc{grid-template-columns:minmax(0,1fr)}[role=tablist]{width:100%}[role=tab]{flex:1 1 auto;padding-inline:4px;font-size:15px}.in{padding:18px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.calc{grid-template-columns:minmax(0,1fr)}[role=tablist]{width:100%;display:grid;grid-template-columns:1fr 1fr}.in{padding:18px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><h1>حاسبة عقود الأوبشن</h1>
@@ -79,6 +93,7 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <button role="tab" id="tab-value" aria-controls="p-value" aria-selected="true">القيمة</button>
 <button role="tab" id="tab-spread" aria-controls="p-spread" aria-selected="false" tabindex="-1">السبريد والغلاء</button>
 <button role="tab" id="tab-fair" aria-controls="p-fair" aria-selected="false" tabindex="-1">القيمة العادلة</button>
+<button role="tab" id="tab-best" aria-controls="p-best" aria-selected="false" tabindex="-1">أفضل عقد</button>
 </div></header>
 <main>
 <section id="p-value" role="tabpanel" aria-labelledby="tab-value">
@@ -90,7 +105,7 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <label>سعر التنفيذ Strike ($)<input id="strike" inputmode="decimal" autocomplete="off" value="100"></label>
 <label>سعر العقد Premium ($)<input id="prem" inputmode="decimal" autocomplete="off" value="8.00"></label>
 <label>الأيام المتبقية<input id="days" inputmode="numeric" autocomplete="off" value="75"></label>
-<div class="acts"><button type="button" data-clear="p-value">مسح</button><button type="button" data-demo="p-value">مثال</button></div>
+<div class="acts"><button type="button" data-clear="p-value">مسح</button><button type="button" data-demo="p-value">مثال</button><button type="button" id="openShot">استعراض صورة</button></div>
 <p class="hint">الأرقام المعبأة في البداية مثال فقط.</p>
 </div><div class="out">
 <p class="state" id="state"></p><p class="msg" id="msg1" role="status" hidden></p>
@@ -184,11 +199,45 @@ footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
 <p>قد يختلف الحكم هنا عن حكم IV ÷ HV. هنا نقارن السعر بالدولار، والعقد العميق داخل المال أغلب سعره قيمة جوهرية لا تتأثر بالتقلب.</p>
 <p>النموذج يفترض التنفيذ عند الانتهاء فقط. عقود الأسهم الأمريكية تسمح بالتنفيذ المبكر، فقد تكون قيمتها أعلى قليلًا، خصوصًا Put داخل المال والأسهم ذات التوزيعات.</p></div></details>
 </section>
+<section id="p-best" role="tabpanel" aria-labelledby="tab-best" hidden>
+<div class="calc"><div class="in">
+<div class="drop" id="drop"><button type="button" id="pickShot">استعراض صورة</button><input type="file" id="shot" accept="image/*" multiple hidden>
+<p class="hint">أو اسحب الصور هنا، أو الصقها. تستطيع إضافة أكثر من صورة للسلسلة نفسها.</p></div>
+<div id="busy" hidden><p class="hint" id="busyT" role="status"></p><progress id="busyP" max="1" value="0"></progress></div>
+<p class="msg" id="msg6" role="status" style="margin:0" hidden></p>
+<fieldset><legend>توقعك لاتجاه السهم</legend><div class="kind">
+<label><input type="radio" name="kind3" id="b-call" data-for="call">صعود Call</label>
+<label><input type="radio" name="kind3" id="b-put" data-for="put">هبوط Put</label></div></fieldset>
+<div class="two"><label>رأس المال ($)<input id="cap" inputmode="decimal" autocomplete="off" value="6000"></label>
+<label>حد الصفقة (%)<input id="risk" inputmode="decimal" autocomplete="off" value="25"></label></div>
+<p class="hint" id="capT"></p>
+<div class="two"><label>سعر السهم ($)<input id="b-stock" data-for="stock" inputmode="decimal" autocomplete="off"></label>
+<label>الأيام المتبقية<input id="b-days" data-for="days" inputmode="numeric" autocomplete="off"></label></div>
+<label>52W IV Percentile (%)<input id="b-ivp" data-for="ivp" inputmode="decimal" autocomplete="off"></label>
+<label>موعد إعلان الأرباح القادم<input type="date" id="earn"></label>
+<p class="hint">تجد موعد الأرباح في صفحة السهم على TradingView. بدونه يبقى الترشيح مبدئيًا.</p>
+<div class="acts"><button type="button" id="wipe">مسح السلسلة</button></div>
+</div><div class="out">
+<div id="empty"><h2>ارفع صورة السلسلة ليظهر أفضل 3 عقود</h2><ol class="steps">
+<li>افتح Options Chain في Interactive Brokers واختر تاريخ الانتهاء.</li>
+<li>صوّر الجدول مع الشريط العلوي، وفيه أعمدة Bid وAsk وDelta وTheta.</li>
+<li>مرّر الجدول يمينًا وصوّر مرة ثانية ليظهر Open Int وIV.</li>
+<li>ارفع الصورتين معًا، ثم راجع الأرقام المقروءة.</li></ol>
+<p class="hint">تُقرأ الصورة داخل متصفحك ولا تُرسل إلى أي جهة. أول مرة تُحمّل أداة القراءة، وحجمها نحو 8 ميجابايت.</p></div>
+<div id="found" hidden><p class="verdict" id="call3" style="margin-bottom:6px"></p><ul class="lights" id="chainL"></ul><div id="chainT"></div><div id="picks" style="margin-top:20px"></div></div>
+</div></div>
+<details id="rev" hidden><summary id="revT">راجع الأرقام المقروءة</summary><div><p class="hint" style="margin-bottom:10px">الخانات ذات الإطار الأصفر ناقصة أو غير منطقية، فقارنها بالصورة. أي تعديل يعيد الترتيب فورًا.</p><div class="scroll"><table><thead id="gh"></thead><tbody id="gb"></tbody></table></div></div></details>
+<details class="notes"><summary>كيف يُرتب الترشيح؟</summary><div>
+<p>الدرجة من 100: Delta ‏30، السبريد 20، العقود المفتوحة 15، التآكل اليومي 15، بُعد نقطة التعادل 15، حجم اليوم 5.</p>
+<p>الأفضل: Delta بين 0.45 و0.70، وسبريد أقل من 5%، وأكثر من 1,000 عقد مفتوح، وتآكل يومي أقل من 1% من سعر العقد.</p>
+<p>يُستبعد العقد إذا كانت Delta أقل من 0.30، أو السبريد فوق 10%، أو العقود المفتوحة أقل من 300، أو التآكل فوق 2%، أو السعر فوق حد الصفقة.</p>
+<p>السيناريوهات تقدير بنموذج Black-Scholes بعد 30 يومًا مع ثبات IV. الترتيب يقارن العقود ببعضها ولا يتوقع اتجاه السهم.</p></div></details>
+</section>
 <footer>الحسابات لعقد قياسي يمثل 100 سهم. حدود الحكم قواعد تقريبية وليست توصية بالشراء أو البيع.</footer>
 </main>
 <script>{
 const $=i=>document.getElementById(i),KEY='opt-calc-v1';
-const MI=[...document.querySelectorAll('[data-for]')],F=[...document.querySelectorAll('main input:not([data-for])')],T=F.filter(e=>e.type!=='radio');
+const MI=[...document.querySelectorAll('[data-for]')],F=[...document.querySelectorAll('main input:not([data-for]):not([type=file])')],T=F.filter(e=>e.type!=='radio');
 const demo=Object.fromEntries(T.map(e=>[e.id,e.value]));
 // يقبل الأرقام العربية والفاصلة العشرية العربية
 const parse=s=>{s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[٬\s$%]/g,'');
@@ -291,16 +340,18 @@ function fair(){
 const mirror=()=>MI.forEach(e=>{const o=$(e.dataset.for);if(e.type==='radio')e.checked=o.checked;else{if(e!==document.activeElement)e.value=o.value;e.setAttribute('aria-invalid',o.getAttribute('aria-invalid'))}});
 MI.forEach(e=>e.addEventListener('input',()=>{const o=$(e.dataset.for);if(e.type==='radio')o.checked=true;else o.value=e.value;change()}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({put:$('put').checked,v:Object.fromEntries(T.map(e=>[e.id,e.value]))}))}catch{}};
-const run=()=>{value();spread();fair();mirror()},change=()=>{run();save()};
+const run=()=>{value();spread();fair();mirror();dispatchEvent(new Event('calc'))},change=()=>{run();save()};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){T.forEach(e=>{if(typeof s.v?.[e.id]==='string')e.value=s.v[e.id]});$(s.put?'put':'call').checked=true}}catch{}
 F.forEach(e=>e.addEventListener('input',change));
 const fill=(root,fn)=>{root.querySelectorAll('.in input:not([type=radio])').forEach(e=>{const i=e.dataset.for||e.id;$(i).value=fn(i)});change()};
 document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>i==='qty'?'1':'');$({'p-value':'stock','p-spread':'bid','p-fair':'m-stock'}[b.dataset.clear]).focus()});
 document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{if(b.dataset.demo!=='p-spread')$('call').checked=true;fill($(b.dataset.demo),i=>demo[i])});
 $('resetLim').onclick=()=>{['s1','s2','r1','r2','p1','p2'].forEach(i=>$(i).value=demo[i]);change()};
-const names=['value','spread','fair'];
+const names=['value','spread','fair','best'];
 const show=()=>{const n=names.find(x=>'#'+x===location.hash)||'value';names.forEach(x=>{const on=x===n;$('p-'+x).hidden=!on;$('tab-'+x).setAttribute('aria-selected',on);$('tab-'+x).tabIndex=on?0:-1})};
 names.forEach((x,i)=>{$('tab-'+x).onclick=()=>{location.hash=x;show()};$('tab-'+x).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const t=$('tab-'+names[(i+(e.key==='ArrowLeft'?1:-1)+names.length)%names.length]);t.click();t.focus()}}});
-addEventListener('hashchange',show);show();run();
+addEventListener('hashchange',show);show();window.Calc={$,num,pos,bs,implied,usd,f,pct,msg,set,verdict,wild,change,RATE};run();
 }</script>
+<script src="reader.js"></script>
+<script src="best.js"></script>
 </body></html>
