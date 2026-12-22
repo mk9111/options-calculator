@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>حاسبة عقود الأوبشن</title>
+<meta name="description" content="حاسبة عقود الأوبشن: القيمة الجوهرية والزمنية، ونسبة السبريد، ومقارنة IV مع HV.">
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--field:#12365a;--line:#45688d;--ink:#fff;--soft:#c0d3e6;--sky:#8fd3ff;--pink:#ff5c8a;--good:#62dfb2;--mid:#ffd97a;--bad:#ff86a8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+header,main{max-width:1160px;margin:auto;padding-inline:max(4vw,16px)}
+header{padding-top:28px;display:flex;flex-wrap:wrap;gap:14px 32px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(28px,4.5vw,42px);font-weight:300;line-height:1.2;margin:0}
+h2{font-size:20px;font-weight:500;margin:0 0 14px}
+p{margin:0}
+button,input,summary{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+[role=tablist]{display:flex;background:var(--field);border-radius:12px;padding:4px}
+[role=tab]{border:0;background:none;padding:6px 18px;border-radius:9px;color:var(--soft)}
+[role=tab][aria-selected=true]{background:var(--sky);color:#0a2540;font-weight:600}
+main{padding-block:24px 48px}
+.calc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);border-radius:18px;overflow:hidden;background:#0d2d4d}
+.in{background:var(--field);padding:24px;display:grid;gap:14px;align-content:start}
+.out{padding:24px clamp(18px,3vw,36px)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+label,legend{font-size:15px;color:var(--soft)}
+label>input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:18px;direction:ltr;text-align:right}
+input[aria-invalid=true]{border:2px solid var(--bad)}
+fieldset{border:0;padding:0;margin:0}
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.kind label{position:relative;display:grid;place-items:center;height:46px;border:1px solid var(--line);border-radius:9px;color:var(--ink)}
+.kind input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.kind label:has(:checked){background:var(--sky);border-color:var(--sky);color:#0a2540;font-weight:600}
+.kind label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{border:1px solid var(--line);background:none;border-radius:9px;padding:4px 16px}
+.hint{font-size:14px;color:var(--soft)}
+.big{font-size:clamp(38px,6vw,64px);font-weight:300;line-height:1.15;white-space:nowrap}
+.sky{color:var(--sky)}.pink{color:var(--bad)}
+bdi{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.bar{display:flex;height:76px;border-radius:12px;overflow:hidden;background:var(--field);margin:18px 0}
+.bar i{transition:width .25s}
+#barI{background:var(--sky)}#barT{background:var(--pink)}
+.state{font-size:18px;font-weight:500;margin-bottom:16px}
+.msg{padding:10px 14px;border-radius:9px;background:var(--field);color:var(--mid);margin-bottom:16px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px 24px;margin:22px 0 0;padding-top:18px;border-top:1px solid #2b4f74}
+dt{font-size:15px;color:var(--soft)}dd{margin:0;font-size:24px;font-weight:500}dd small{font-size:15px;font-weight:400;color:var(--soft)}
+.verdict{font-size:20px;font-weight:600}
+.good{color:var(--good)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px}
+.meter{position:relative;margin:26px 0 6px}
+.zones{display:flex;height:22px;border-radius:7px;overflow:hidden;gap:2px}
+.zones i:nth-child(1){background:var(--good)}.zones i:nth-child(2){background:var(--mid)}.zones i:nth-child(3){background:var(--pink);flex:1}
+.pin{position:absolute;top:-9px;height:40px;width:6px;margin-inline-start:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 3px #0d2d4d;transition:inset-inline-start .25s}
+.ticks{position:relative;height:24px;font-size:14px;color:var(--soft)}
+.ticks bdi{position:absolute;transform:translateX(50%)}
+.sep{border-top:1px solid #2b4f74;margin-top:24px;padding-top:22px}
+.in .sep{margin-top:6px;padding-top:16px;border-color:var(--line)}
+details{margin-top:18px;background:var(--field);border-radius:14px;padding:4px 22px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:500}
+summary::before{content:"+";font-size:22px;width:24px;color:var(--sky)}details[open] summary::before{content:"−"}
+details>div{padding-bottom:20px}
+.lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;align-items:end}
+.notes p{max-width:68ch;margin-bottom:8px}
+footer{margin-top:20px;font-size:14px;color:var(--soft);max-width:80ch}
+@media(max-width:680px){.calc{grid-template-columns:minmax(0,1fr)}[role=tablist]{width:100%}[role=tab]{flex:1;padding-inline:8px}.in{padding:18px}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>حاسبة عقود الأوبشن</h1>
+<div role="tablist" aria-label="صفحات الحاسبة">
+<button role="tab" id="tab-value" aria-controls="p-value" aria-selected="true">القيمة</button>
+<button role="tab" id="tab-spread" aria-controls="p-spread" aria-selected="false" tabindex="-1">السبريد والغلاء</button>
+</div></header>
+<main>
+<section id="p-value" role="tabpanel" aria-labelledby="tab-value">
+<div class="calc"><div class="in">
+<fieldset><legend>نوع العقد</legend><div class="kind">
+<label><input type="radio" name="kind" id="call" checked>Call</label>
+<label><input type="radio" name="kind" id="put">Put</label></div></fieldset>
+<label>سعر السهم ($)<input id="stock" inputmode="decimal" autocomplete="off" value="105"></label>
+<label>سعر التنفيذ Strike ($)<input id="strike" inputmode="decimal" autocomplete="off" value="100"></label>
+<label>سعر العقد Premium ($)<input id="prem" inputmode="decimal" autocomplete="off" value="8.00"></label>
+<label>الأيام المتبقية<input id="days" inputmode="numeric" autocomplete="off" value="75"></label>
+<div class="acts"><button type="button" data-clear="p-value">مسح</button><button type="button" data-demo="p-value">مثال</button></div>
+<p class="hint">الأرقام المعبأة في البداية مثال فقط.</p>
+</div><div class="out">
+<p class="state" id="state"></p><p class="msg" id="msg1" role="status" hidden></p>
+<div class="two"><div><p>القيمة الجوهرية</p><p class="big sky"><bdi id="intr"></bdi></p><p><bdi id="intrP"></bdi></p></div>
+<div><p>القيمة الزمنية</p><p class="big pink"><bdi id="time"></bdi></p><p><bdi id="timeP"></bdi></p></div></div>
+<div class="bar" aria-hidden="true"><i id="barI"></i><i id="barT"></i></div>
+<p id="read1"></p>
+<dl><div><dt>نقطة التعادل عند الانتهاء</dt><dd><bdi id="be"></bdi></dd></div>
+<div><dt>حركة السهم المطلوبة</dt><dd><bdi id="move"></bdi></dd></div>
+<div><dt>متوسط تآكل الوقت</dt><dd><bdi id="decay"></bdi> <small>يوميًا للعقد</small></dd></div></dl>
+</div></div>
+<details class="notes"><summary>كيف تُحسب؟</summary><div>
+<p>الجوهرية للـ Call: سعر السهم ناقص سعر التنفيذ. وللـ Put: سعر التنفيذ ناقص سعر السهم. لا تقل عن صفر.</p>
+<p>الزمنية: سعر العقد ناقص القيمة الجوهرية.</p>
+<p>تآكل الوقت: القيمة الزمنية × 100 سهم ÷ الأيام المتبقية. هذا متوسط، والتآكل الفعلي يتسارع عادةً قرب الانتهاء.</p></div></details>
+</section>
+<section id="p-spread" role="tabpanel" aria-labelledby="tab-spread" hidden>
+<div class="calc"><div class="in">
+<h2 style="margin:0">أسعار العقد</h2>
+<div class="two"><label>Bid ($)<input id="bid" inputmode="decimal" autocomplete="off" value="7.70"></label>
+<label>Ask ($)<input id="ask" inputmode="decimal" autocomplete="off" value="8.30"></label></div>
+<label>عدد العقود<input id="qty" inputmode="numeric" autocomplete="off" value="1"></label>
+<div class="sep"><h2>التقلب (اختياري)</h2><div class="two">
+<label>IV الضمني (%)<input id="iv" inputmode="decimal" autocomplete="off" value="28"></label>
+<label>HV التاريخي (%)<input id="hv" inputmode="decimal" autocomplete="off" value="22"></label></div>
+<p class="hint" style="margin-top:10px">تجد IV في سلسلة الخيارات لدى الوسيط. خذ HV لفترة قريبة من مدة العقد.</p></div>
+<div class="acts"><button type="button" data-clear="p-spread">مسح</button><button type="button" data-demo="p-spread">مثال</button></div>
+<p class="hint">الأرقام المعبأة في البداية مثال فقط.</p>
+</div><div class="out">
+<p class="msg" id="msg2" role="status" hidden></p>
+<p>نسبة السبريد من السعر الأوسط</p>
+<div class="head"><p class="big"><bdi id="spP"></bdi></p><p class="verdict" id="spV"></p></div>
+<div class="meter" id="m1" aria-hidden="true"><div class="zones"><i></i><i></i><i></i></div><div class="pin"></div></div><div class="ticks" id="t1" aria-hidden="true"></div>
+<dl><div><dt>السبريد</dt><dd><bdi id="sp"></bdi></dd></div><div><dt>السعر الأوسط Mid</dt><dd><bdi id="midp"></bdi></dd></div>
+<div><dt>تكلفة الدخول والخروج فورًا</dt><dd><bdi id="cost"></bdi></dd></div></dl>
+<div class="sep"><p>هل العقد نفسه غالي؟ نسبة IV إلى HV</p>
+<div class="head"><p class="big"><bdi id="rt"></bdi></p><p class="verdict" id="rtV"></p></div>
+<div class="meter" id="m2" aria-hidden="true"><div class="zones"><i></i><i></i><i></i></div><div class="pin"></div></div><div class="ticks" id="t2" aria-hidden="true"></div>
+<p class="hint" id="read2"></p></div>
+</div></div>
+<details><summary>تعديل حدود الحكم</summary><div>
+<div class="lims"><label>سبريد ممتاز حتى (%)<input id="s1" inputmode="decimal" autocomplete="off" value="5"></label>
+<label>سبريد مكلف فوق (%)<input id="s2" inputmode="decimal" autocomplete="off" value="10"></label>
+<label>IV ÷ HV رخيص تحت<input id="r1" inputmode="decimal" autocomplete="off" value="0.9"></label>
+<label>IV ÷ HV غالي فوق<input id="r2" inputmode="decimal" autocomplete="off" value="1.2"></label>
+<div class="acts"><button type="button" id="resetLim">استعادة الحدود</button></div></div>
+<p class="msg" id="msg3" role="status" style="margin:14px 0 0;background:var(--bg)" hidden></p>
+</div></details>
+<details class="notes"><summary>كيف تُحسب؟</summary><div>
+<p>نسبة السبريد: (Ask − Bid) ÷ السعر الأوسط. التكلفة: السبريد × 100 سهم × عدد العقود، بافتراض الشراء على Ask والبيع على Bid دون العمولات.</p>
+<p>السبريد يقيس السيولة وتكلفة التنفيذ. غلاء العقد نفسه يُقاس بمقارنة التقلب الضمني بالتاريخي.</p>
+<p>قد يرتفع IV لسبب واضح مثل قرب إعلان الأرباح.</p></div></details>
+</section>
+<footer>الحسابات لعقد قياسي يمثل 100 سهم. حدود الحكم قواعد تقريبية وليست توصية بالشراء أو البيع.</footer>
+</main>
+<script>{
+const $=i=>document.getElementById(i),KEY='opt-calc-v1';
+const F=[...document.querySelectorAll('main input')],T=F.filter(e=>e.type!=='radio');
+const demo=Object.fromEntries(T.map(e=>[e.id,e.value]));
+// يقبل الأرقام العربية والفاصلة العشرية العربية
+const parse=s=>{s=s.trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[٬\s$%]/g,'');
+ s=/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(s)?s.replace(/,/g,''):s.replace(',','.');
+ return s===''?null:/^(\d+\.?\d*|\.\d+)$/.test(s)?+s:NaN};
+const num=(id,ok)=>{const v=parse($(id).value),bad=v!==null&&!(ok(v));$(id).setAttribute('aria-invalid',bad);return v===null||bad?null:v};
+const pos=v=>v>0,nn=v=>v>=0,int=v=>v>0&&Number.isInteger(v);
+const r=v=>Math.round(v*1e6)/1e6;
+const f=(v,d=2)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=v=>(v<0?'-$':'$')+f(Math.abs(v)),pct=(v,d=1)=>f(v,d)+'%';
+const set=(id,t)=>$(id).textContent=t,msg=(id,t)=>{set(id,t);$(id).hidden=!t};
+const dash=(...a)=>a.forEach(i=>set(i,'—'));
+
+function value(){
+ const call=$('call').checked,S=num('stock',pos),K=num('strike',pos),P=num('prem',pos),D=num('days',nn);
+ dash('intr','intrP','time','timeP','be','move','decay');set('read1','');set('state','');$('barI').style.width=$('barT').style.width=0;msg('msg1','');
+ if(S===null||K===null)return msg('msg1','أدخل سعر السهم وسعر التنفيذ بأرقام أكبر من صفر.');
+ const I=r(Math.max(0,call?S-K:K-S));
+ set('state',S===K?'عند المال ATM':I>0?'داخل المال ITM':'خارج المال OTM');set('intr',usd(I));
+ if(P===null)return msg('msg1','أدخل سعر العقد لحساب القيمة الزمنية.');
+ const X=r(P-I),B=call?K+P:K-P;
+ set('time',usd(X));set('be',B<0?'—':usd(B));if(B>=0){const m=(B-S)/S*100;set('move',(m>0?'+':'')+pct(m,2))}
+ if(X<0){$('barI').style.width='100%';return msg('msg1','سعر العقد أقل من قيمته الجوهرية. غالبًا السعر قديم أو أحد الأرقام غير صحيح، فتأكد من Bid وAsk الحاليين.')}
+ const ip=I/P*100;set('intrP',pct(ip)+' ');set('timeP',pct(100-ip));
+ $('barI').style.width=ip+'%';$('barT').style.width=100-ip+'%';
+ set('read1',I===0?'كل ما تدفعه قيمة زمنية، وتصبح صفرًا عند الانتهاء إذا بقي العقد خارج المال.':X===0?'لا توجد قيمة زمنية في هذا السعر.':`من كل 100 دولار تدفعها، حوالي ${f(100-ip,0)} دولار قيمة زمنية تتلاشى حتى الانتهاء.`);
+ if(D>0)set('decay',usd(X*100/D));
+}
+function meter(m,t,v,a,b,fmt){
+ const max=b*1.6,z=$(m).querySelectorAll('.zones i'),p=$(m).querySelector('.pin');
+ z[0].style.width=a/max*100+'%';z[1].style.width=(b-a)/max*100+'%';
+ p.hidden=v===null;if(v!==null)p.style.insetInlineStart=Math.min(99,Math.max(1,v/max*100))+'%';
+ $(t).replaceChildren(...[a,b].map(x=>{const e=document.createElement('bdi');e.textContent=fmt(x);e.style.right=x/max*100+'%';return e}));
+}
+const verdict=(id,i,w)=>{$(id).className='verdict '+['good','mid','bad'][i];set(id,w[i])};
+function spread(){
+ let a=num('s1',pos),b=num('s2',pos),c=num('r1',pos),d=num('r2',pos),e='';
+ if(a===null||b===null||a>=b){a=5;b=10;e='الحد الأول يجب أن يكون أصغر من الثاني. تُستخدم الحدود الأصلية مؤقتًا.'}
+ if(c===null||d===null||c>=d){c=.9;d=1.2;e='الحد الأول يجب أن يكون أصغر من الثاني. تُستخدم الحدود الأصلية مؤقتًا.'}
+ msg('msg3',e);
+ const B=num('bid',nn),A=num('ask',pos),Q=num('qty',int);
+ dash('spP','sp','midp','cost','rt');set('spV','');set('rtV','');msg('msg2','');let p=null,q=null;
+ if(B===null||A===null)msg('msg2','أدخل Bid وAsk لحساب السبريد.');
+ else if(A<B){$('ask').setAttribute('aria-invalid',true);msg('msg2','يجب أن يكون Ask أكبر من Bid أو مساويًا له.')}
+ else{const s=r(A-B),M=(A+B)/2;p=r(s/M*100);set('sp',usd(s));set('midp','$'+f(M,Number.isInteger(r(M*100))?2:3));set('spP',pct(p));
+  if(Q!==null)set('cost',usd(s*100*Q));else msg('msg2','أدخل عدد العقود كرقم صحيح لحساب التكلفة.');
+  if(B===0)msg('msg2','Bid يساوي صفر: لا يوجد مشترٍ معروض لهذا العقد حاليًا.');
+  verdict('spV',p<=a?0:p<=b?1:2,['سبريد ممتاز','سبريد متوسط','سبريد مكلف'])}
+ const iv=num('iv',pos),hv=num('hv',pos);
+ if(iv!==null&&hv!==null){q=r(iv/hv);set('rt',f(q));verdict('rtV',q<c?0:q<=d?1:2,['رخيص نسبيًا','سعره معقول','غالي نسبيًا']);
+  const g=(q-1)*100;set('read2',Math.abs(g)<.5?'السوق يسعّر تقلبًا قريبًا من تقلب السهم التاريخي.':`السوق يسعّر تقلبًا ${g>0?'أعلى':'أقل'} من التاريخي بنحو ${f(Math.abs(g),0)}%.`)}
+ else set('read2','أدخل IV وHV لمعرفة هل العقد نفسه غالي.');
+ meter('m1','t1',p,a,b,x=>x+'%');meter('m2','t2',q,c,d,x=>''+x);
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({put:$('put').checked,v:Object.fromEntries(T.map(e=>[e.id,e.value]))}))}catch{}};
+const run=()=>{value();spread()},change=()=>{run();save()};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){T.forEach(e=>{if(typeof s.v?.[e.id]==='string')e.value=s.v[e.id]});$(s.put?'put':'call').checked=true}}catch{}
+F.forEach(e=>e.addEventListener('input',change));
+const fill=(root,fn)=>{root.querySelectorAll('.in input:not([type=radio])').forEach(e=>e.value=fn(e.id));change()};
+document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=()=>{fill($(b.dataset.clear),i=>i==='qty'?'1':'');$(b.dataset.clear==='p-value'?'stock':'bid').focus()});
+document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>{if(b.dataset.demo==='p-value')$('call').checked=true;fill($(b.dataset.demo),i=>demo[i])});
+$('resetLim').onclick=()=>{['s1','s2','r1','r2'].forEach(i=>$(i).value=demo[i]);change()};
+const names=['value','spread'];
+const show=()=>{const n=location.hash==='#spread'?'spread':'value';names.forEach(x=>{const on=x===n;$('p-'+x).hidden=!on;$('tab-'+x).setAttribute('aria-selected',on);$('tab-'+x).tabIndex=on?0:-1})};
+names.forEach((x,i)=>{$('tab-'+x).onclick=()=>{location.hash=x;show()};$('tab-'+x).onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const t=$('tab-'+names[1-i]);t.click();t.focus()}}});
+addEventListener('hashchange',show);show();run();
+}</script>
+</body></html>
